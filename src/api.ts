@@ -61,6 +61,6 @@ export default {
     // 拉排行榜：返回 { list, around }
     GetLeaderboard: createApiClient({
         url: `/api/game/${GAME_CLIENT_ID}/leaderboard`,
-        params: { board: GAME_BOARD_KEY, top: 50 },
+        params: { board: GAME_BOARD_KEY, top: 20 },
     }),
 };

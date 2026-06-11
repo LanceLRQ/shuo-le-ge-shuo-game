@@ -207,6 +207,8 @@ const App: FC = () => {
     const [finished, setFinished] = useState<boolean>(false);
     const [rankDialogVis, setRankDialogVis] = useState<boolean>(false);
     const [rankDialogList, setRankDialogList] = useState<any[]>([]);
+    // 我的排名区（登录用户自身附近 ±5 名，含 is_me 标记）
+    const [rankDialogAround, setRankDialogAround] = useState<any[]>([]);
     const [rankDialogLoadingTip, setRankDialogLoadingTip] =
         useState<string>('');
     const [tipText, setTipText] = useState<string>('');
@@ -667,11 +669,32 @@ const App: FC = () => {
             .then((resp) => {
                 setRankDialogLoadingTip('');
                 setRankDialogList((get(resp, 'list') as any[]) || []);
+                setRankDialogAround((get(resp, 'around') as any[]) || []);
             })
             .catch((e) => {
                 setRankDialogLoadingTip(e.message || '网络异常');
             });
     };
+
+    // 渲染单行榜单条目（is_me 命中时高亮）
+    const renderRankRow = (item: any, key: string) => (
+        <div
+            key={key}
+            className={`rank-list-row${item.is_me ? ' is-me' : ''}`}
+        >
+            <div className="rank-list-col">{item.rank}</div>
+            <div className="rank-list-col">
+                {item.display_name}
+                {item.is_me && <span className="me-tag">我</span>}
+            </div>
+            <div className="rank-list-col">{get(item, 'metrics.score')}</div>
+            <div className="rank-list-col">
+                {dayjs
+                    .duration(get(item, 'metrics.timeUsed') * 1000)
+                    .format('HH:mm:ss')}
+            </div>
+        </div>
+    );
 
     return (
         <>
@@ -861,36 +884,38 @@ const App: FC = () => {
                             {rankDialogLoadingTip}
                         </div>
                     ) : (
-                        <div className="rank-list-table">
-                            {rankDialogList.map((item, index) => {
+                        <>
+                            <div className="rank-list-table">
+                                {rankDialogList.map((item, index) =>
+                                    renderRankRow(
+                                        item,
+                                        `rank_${item.display_name}_${index}`
+                                    )
+                                )}
+                            </div>
+                            {/* 我的排名区：本人未进前 N 名榜单时，单独只展示自己这一条 */}
+                            {(() => {
+                                const myEntry = rankDialogAround.find(
+                                    (i) => i.is_me
+                                );
+                                if (
+                                    !myEntry ||
+                                    rankDialogList.some((i) => i.is_me)
+                                ) {
+                                    return null;
+                                }
                                 return (
-                                    <div
-                                        key={`rank_${item.display_name}_${index}`}
-                                        className="rank-list-row"
-                                    >
-                                        <div className="rank-list-col">
-                                            {item.rank}
+                                    <div className="rank-mine">
+                                        <div className="rank-mine-title">
+                                            我的排名
                                         </div>
-                                        <div className="rank-list-col">
-                                            {item.display_name}
-                                        </div>
-                                        <div className="rank-list-col">
-                                            {get(item, 'metrics.score')}
-                                        </div>
-                                        <div className="rank-list-col">
-                                            {dayjs
-                                                .duration(
-                                                    get(
-                                                        item,
-                                                        'metrics.timeUsed'
-                                                    ) * 1000
-                                                )
-                                                .format('HH:mm:ss')}
+                                        <div className="rank-list-table">
+                                            {renderRankRow(myEntry, 'me')}
                                         </div>
                                     </div>
                                 );
-                            })}
-                        </div>
+                            })()}
+                        </>
                     )}
                     <button onClick={() => setRankDialogVis(false)}>
                         关闭
