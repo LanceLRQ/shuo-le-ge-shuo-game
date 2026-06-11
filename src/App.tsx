@@ -19,8 +19,7 @@ import {
 import { shuoshuoTheme } from './themes/shuoshuo';
 import { Icon, Theme } from './themes/interface';
 import dayjs, { Dayjs } from 'dayjs';
-import API from './api';
-import { Base64 } from 'js-base64';
+import API, { GAME_BOARD_KEY } from './api';
 import duration from 'dayjs/plugin/duration';
 import { PersonalInfo } from './components/PersonalInfo';
 dayjs.extend(duration);
@@ -172,6 +171,22 @@ const Symbol: FC<SymbolProps> = ({ x, y, icon, isCover, status, onClick }) => {
 export interface RankDiffOptionsType {
     [key: number]: any;
 }
+
+// 上榜显名模式：real=实名(用账户昵称)，anonymous=匿名(XX蟹)
+type DisplayMode = 'real' | 'anonymous';
+
+// 生成会话 ID（优先浏览器原生 UUID，降级用随机串）
+const genSessionId = (): string => {
+    if (
+        typeof crypto !== 'undefined' &&
+        typeof crypto.randomUUID === 'function'
+    ) {
+        return crypto.randomUUID();
+    }
+    return `${randomString(8)}-${randomString(4)}-${randomString(
+        4
+    )}-${randomString(12)}`;
+};
 // 配置排位难度
 const RankDiffOptions: RankDiffOptionsType = {
     1: { levels: [1, 2, 3], range: 1, pop: 0, wash: 1, undo: 1 },
@@ -209,11 +224,18 @@ const App: FC = () => {
     const [gamePopTimesRemain, setGamePopTimesRemain] = useState<number>(0);
     const [gameWashTimesRemain, setGameWashTimesRemain] = useState<number>(0);
     const [gameUndoTimesRemain, setGameUndoTimesRemain] = useState<number>(0);
+    // 会话 token（开放平台 session_token）
     const [gameToken, setGameToken] = useState<string>('');
+    // 本局会话信息（开局时生成，提交时使用，用 ref 锁定避免中途变更）
+    const sessionRef = useRef<{
+        sessionId: string;
+        startedAt: number;
+        displayMode: DisplayMode;
+    }>({ sessionId: '', startedAt: 0, displayMode: 'anonymous' });
 
-    const [changeNameDialogVis, setChangeNameDialogVis] =
-        useState<boolean>(false);
-    const [changeNameText, setChangeNameText] = useState<string>('');
+    // 登录态与上榜显名模式
+    const [isLogin, setIsLogin] = useState<boolean>(false);
+    const [displayMode, setDisplayMode] = useState<DisplayMode>('anonymous');
 
     // 音效
     const soundRefMap = useRef<Record<string, HTMLAudioElement>>({});
@@ -225,10 +247,19 @@ const App: FC = () => {
     const [userName, setUserName] = useState<string>('');
 
     useEffect(() => {
-        // 初始化游戏
-        API.InitGame({})
+        // 初始化：检测主站登录态，取昵称
+        API.CheckLogin({})
             .then((resp) => {
-                setUserName(get(resp, 'name'));
+                const login = !!get(resp, 'login');
+                setIsLogin(login);
+                if (login) {
+                    setUserName(get(resp, 'account.nick_name') || '');
+                    // 已登录默认实名上榜，玩家可在开局前切换
+                    setDisplayMode('real');
+                } else {
+                    setUserName('');
+                    setDisplayMode('anonymous');
+                }
             })
             .catch((e) => {
                 console.error(e.message);
@@ -290,40 +321,35 @@ const App: FC = () => {
         const timeUsed = Math.ceil(
             gameTimeUseRef.current.end.diff(gameTimeUseRef.current.start) / 1000
         );
+        // 本地预判：用时不足 1 分钟不计入排行榜（后端 gate 同样兜底）
         if (timeUsed <= 60) {
             setRankTipText('游戏时长小于1分钟，不计入排行榜');
             return;
         }
         setRankTipText('正在计算结果...');
-        const resp = API.FinishGame({
+        const { sessionId, startedAt, displayMode: sessionMode } =
+            sessionRef.current;
+        API.SubmitScore({
             data: {
-                token: gameToken,
-                data: Base64.encode(score + '|' + timeUsed),
+                board_key: GAME_BOARD_KEY,
+                session_id: sessionId,
+                session_token: gameToken,
+                display_mode: sessionMode,
+                metrics: { score, timeUsed },
+                ended_at: startedAt + timeUsed * 1000,
+                event: 'finish',
             },
         })
             .then((resp) => {
-                const s = get(resp, 'score');
-                const timeUsedRemote = get(resp, 'time_used');
-                const total = get(resp, 'total') * 1;
                 const rank = get(resp, 'rank') * 1;
-                const percent =
-                    total > 0 ? ((total - rank + 1) / total) * 100 : 0;
+                const personalBest = !!get(resp, 'personal_best');
                 setRankTipText(
                     <>
                         <p>
                             本次得分：{score}({gameTimeText})
                         </p>
-                        <p>
-                            最佳得分：{s}(
-                            {dayjs
-                                .duration(timeUsedRemote * 1000)
-                                .format('HH:mm:ss')}
-                            )
-                        </p>
-                        <p>
-                            排第{rank}名，打败了{percent.toFixed(2)}
-                            %的水晶蟹
-                        </p>
+                        <p>排第{rank}名</p>
+                        {personalBest && <p>🎉 刷新个人最佳！</p>}
                     </>
                 );
             })
@@ -589,9 +615,21 @@ const App: FC = () => {
 
     const chooseGameMode = (type: number, diff: number) => () => {
         if (type == 1) {
-            API.StartGame({})
+            // 锁定本局会话信息（开局时确定 display_mode，提交时须一致）
+            const sessionId = genSessionId();
+            const startedAt = Date.now();
+            const mode: DisplayMode = isLogin ? displayMode : 'anonymous';
+            sessionRef.current = { sessionId, startedAt, displayMode: mode };
+            API.BeginSession({
+                data: {
+                    board_key: GAME_BOARD_KEY,
+                    display_mode: mode,
+                    session_id: sessionId,
+                    started_at: startedAt,
+                },
+            })
                 .then((resp) => {
-                    setGameToken(resp + '');
+                    setGameToken(get(resp, 'session_token') + '');
                     setGameMode(1);
                     setScore(0);
                     const opt: any = RankDiffOptions[diff];
@@ -617,25 +655,6 @@ const App: FC = () => {
         }
     };
 
-    const changeUserName = () => {
-        if (changeNameText == null || !(changeNameText + '').trim()) {
-            return;
-        }
-        API.ChangeName({
-            data: {
-                name: changeNameText,
-            },
-        })
-            .then(() => {
-                alert('修改成功');
-                setUserName(changeNameText);
-                setChangeNameDialogVis(false);
-            })
-            .catch((e) => {
-                alert(e.message);
-            });
-    };
-
     const restartGame = () => {
         setGameMode(0);
         setFinished(false);
@@ -644,10 +663,10 @@ const App: FC = () => {
     const showRankList = () => {
         setRankDialogVis(true);
         setRankDialogLoadingTip('载入中...');
-        API.GetRankList({})
+        API.GetLeaderboard({})
             .then((resp) => {
                 setRankDialogLoadingTip('');
-                setRankDialogList(resp as any[]);
+                setRankDialogList((get(resp, 'list') as any[]) || []);
             })
             .catch((e) => {
                 setRankDialogLoadingTip(e.message || '网络异常');
@@ -667,17 +686,7 @@ const App: FC = () => {
             {/*</button>*/}
 
             <div className="player-name">
-                <a
-                    href="javascript:void(0)"
-                    onClick={() => {
-                        setChangeNameText(userName);
-                        setChangeNameDialogVis(true);
-                    }}
-                    style={{ marginRight: '8px' }}
-                >
-                    ✏️
-                </a>
-                {userName}
+                {isLogin ? userName : '匿名玩家'}
             </div>
 
             <h2>{curTheme.title}</h2>
@@ -761,6 +770,61 @@ const App: FC = () => {
             {gameMode === 0 && (
                 <div className="modal startup-modal">
                     <h1>请选择玩法</h1>
+                    {isLogin ? (
+                        <div className="display-mode-switch">
+                            <span className="display-mode-label">上榜方式</span>
+                            <div
+                                className="display-mode-seg"
+                                role="radiogroup"
+                                aria-label="上榜方式"
+                            >
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={displayMode === 'real'}
+                                    className={`display-mode-opt${
+                                        displayMode === 'real' ? ' is-active' : ''
+                                    }`}
+                                    onClick={() => setDisplayMode('real')}
+                                >
+                                    <span className="opt-title">实名</span>
+                                    <span className="opt-sub">{userName}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={displayMode === 'anonymous'}
+                                    className={`display-mode-opt${
+                                        displayMode === 'anonymous'
+                                            ? ' is-active'
+                                            : ''
+                                    }`}
+                                    onClick={() => setDisplayMode('anonymous')}
+                                >
+                                    <span className="opt-title">匿名</span>
+                                    <span className="opt-sub">水晶蟹</span>
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="login-hint">
+                            <div className="login-hint-icon">🦀</div>
+                            <div className="login-hint-body">
+                                <p className="login-hint-title">
+                                    登录后可实名上榜
+                                </p>
+                                <p className="login-hint-desc">
+                                    不登录也能玩，成绩将以匿名「水晶蟹」记录
+                                </p>
+                            </div>
+                            <a
+                                className="login-hint-btn"
+                                href="/login?redirect=/game/slgs/"
+                            >
+                                去登录
+                            </a>
+                        </div>
+                    )}
                     <button onClick={chooseGameMode(1, 1)}>排位(简单)</button>
                     <button onClick={chooseGameMode(1, 2)}>排位(中等)</button>
                     <button onClick={chooseGameMode(1, 3)}>排位(困难)</button>
@@ -769,22 +833,6 @@ const App: FC = () => {
                     </button>
                     <button onClick={chooseGameMode(2, 0)}>自定义模式</button>
                     <button onClick={showRankList}>查看排行榜</button>
-                </div>
-            )}
-
-            {changeNameDialogVis && (
-                <div className="modal startup-modal">
-                    <h3>请输入新名字</h3>
-                    <input
-                        placeholder="10个字符内"
-                        maxLength={10}
-                        value={changeNameText}
-                        onChange={(e) => setChangeNameText(e.target.value)}
-                    ></input>
-                    <button onClick={changeUserName}>提交</button>
-                    <button onClick={() => setChangeNameDialogVis(false)}>
-                        取消
-                    </button>
                 </div>
             )}
 
@@ -817,21 +865,26 @@ const App: FC = () => {
                             {rankDialogList.map((item, index) => {
                                 return (
                                     <div
-                                        key={`rank_${item.name}_${index}`}
+                                        key={`rank_${item.display_name}_${index}`}
                                         className="rank-list-row"
                                     >
                                         <div className="rank-list-col">
-                                            {index + 1}
+                                            {item.rank}
                                         </div>
                                         <div className="rank-list-col">
-                                            {item.name}
+                                            {item.display_name}
                                         </div>
                                         <div className="rank-list-col">
-                                            {item.score}
+                                            {get(item, 'metrics.score')}
                                         </div>
                                         <div className="rank-list-col">
                                             {dayjs
-                                                .duration(item.time_used * 1000)
+                                                .duration(
+                                                    get(
+                                                        item,
+                                                        'metrics.timeUsed'
+                                                    ) * 1000
+                                                )
                                                 .format('HH:mm:ss')}
                                         </div>
                                     </div>

@@ -208,6 +208,156 @@ h2 {
     }
 }
 
+// 上榜方式：分段切换控件
+.display-mode-switch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 4px;
+}
+
+.display-mode-label {
+    font-size: 13px;
+    letter-spacing: 2px;
+    opacity: 0.6;
+    text-transform: uppercase;
+}
+
+.display-mode-seg {
+    display: flex;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.display-mode-opt {
+    // 覆盖全局 button 默认样式
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 96px;
+    padding: 8px 18px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: all 0.22s ease;
+
+    .opt-title {
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .opt-sub {
+        font-size: 11px;
+        line-height: 1.2;
+        max-width: 80px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        opacity: 0.55;
+    }
+
+    &:hover:not(.is-active) {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: transparent;
+        color: inherit;
+    }
+
+    &.is-active {
+        background: #646cff;
+        border-color: #646cff;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(100, 108, 255, 0.45);
+
+        .opt-sub {
+            opacity: 0.85;
+        }
+    }
+}
+
+// 未登录引导卡片
+.login-hint {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 360px;
+    margin: 8px 0 4px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    text-align: left;
+    background: linear-gradient(
+        135deg,
+        rgba(100, 108, 255, 0.16),
+        rgba(100, 108, 255, 0.04)
+    );
+    border: 1px solid rgba(100, 108, 255, 0.35);
+}
+
+.login-hint-icon {
+    flex: 0 0 auto;
+    font-size: 26px;
+    line-height: 1;
+}
+
+.login-hint-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.login-hint-title {
+    margin: 0 0 2px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.login-hint-desc {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.65;
+}
+
+.login-hint-btn {
+    flex: 0 0 auto;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    background: #646cff;
+    box-shadow: 0 4px 14px rgba(100, 108, 255, 0.4);
+    transition: all 0.22s ease;
+    white-space: nowrap;
+
+    &:hover {
+        color: #fff;
+        background: #535bf2;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(100, 108, 255, 0.5);
+    }
+}
+
+@media (prefers-color-scheme: light) {
+    .display-mode-seg {
+        background: rgba(0, 0, 0, 0.04);
+        border-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .display-mode-opt:hover:not(.is-active) {
+        background: rgba(0, 0, 0, 0.05);
+    }
+}
+
 @media screen and (max-width: 600px) {
     .rank-list-table {
         width: 95%;
