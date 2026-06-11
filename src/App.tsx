@@ -662,6 +662,19 @@ const App: FC = () => {
         setFinished(false);
     };
 
+    // 返回主菜单：游戏进行中需确认（会放弃当前对局），并清理计时器
+    const backToMenu = () => {
+        if (gameMode !== 0 && !finished) {
+            if (!confirm('确定要返回主菜单吗？当前对局将不会被记录')) return;
+        }
+        if (gameTimer.current) {
+            clearInterval(gameTimer.current);
+            gameTimer.current = null;
+        }
+        setGameMode(0);
+        setFinished(false);
+    };
+
     const showRankList = () => {
         setRankDialogVis(true);
         setRankDialogLoadingTip('载入中...');
@@ -709,7 +722,13 @@ const App: FC = () => {
             {/*</button>*/}
 
             <div className="fixed-topbar">
-                <div className="left-side"></div>
+                <div className="left-side">
+                    {gameMode !== 0 && (
+                        <button className="back-btn" onClick={backToMenu}>
+                            ← 返回
+                        </button>
+                    )}
+                </div>
                 <div className="player-name">
                     {isLogin ? userName : '匿名玩家'}
                 </div>
@@ -882,7 +901,7 @@ const App: FC = () => {
             {/*排行榜*/}
             {rankDialogVis && (
                 <div className="modal rank-list">
-                    <h1>排行榜</h1>
+                    <h2>排行榜</h2>
                     {rankDialogLoadingTip ? (
                         <div style={{ marginBottom: '16px' }}>
                             {rankDialogLoadingTip}

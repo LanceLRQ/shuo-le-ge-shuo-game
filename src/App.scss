@@ -104,6 +104,35 @@ html {
 
 .fixed-topbar .left-side {
     flex: 1;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+}
+
+// 返回主菜单按钮（顶栏左侧胶囊）
+.fixed-topbar .back-btn {
+    flex: 0 0 auto;
+    padding: 5px 16px;
+    height: 34px;
+    line-height: 1;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 999px;
+    color: var(--c-text);
+    background: rgba(36, 26, 43, 0.72);
+    border: 1px solid var(--c-border);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+        color: #fff;
+        border-color: var(--c-pink);
+        background: rgba(226, 136, 160, 0.2);
+        transform: translateX(-2px);
+    }
 }
 
 // ===== 玩家名（右上角固定胶囊，半透明背景 + 模糊，悬浮于正文之上）=====
@@ -218,7 +247,7 @@ html {
         rgba(16, 11, 20, 0.86);
     color: var(--c-text);
 
-    h1 {
+    h2 {
         background: var(--c-pink-grad);
         -webkit-background-clip: text;
         background-clip: text;
