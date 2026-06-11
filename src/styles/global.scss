@@ -3,29 +3,72 @@
     font-size: 16px;
     line-height: 24px;
     font-weight: 400;
-    color-scheme: light dark;
-    color: rgb(255 255 255 / 87%);
-    background-color: #242424;
+    color-scheme: dark;
     font-synthesis: none;
     text-rendering: optimizelegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-size-adjust: 100%;
-}
 
-a {
-    font-weight: 500;
-    color: #646cff;
-    text-decoration: inherit;
-}
+    // ===== crystal 水晶蟹 · 粉调色板 =====
+    --c-bg: #1a1320; // 深棕紫基底
+    --c-bg-2: #241a2b; // 略亮基底（卡片/分隔）
+    --c-text: #f6eef2; // 主文字（暖白）
+    --c-text-dim: #b9a7b4; // 弱化文字
 
-a:hover {
-    color: #535bf2;
+    --c-pink: #e288a0; // 品牌玫粉（强调，暗底提亮版）
+    --c-pink-deep: #d06a87; // 玫粉（深）
+    --c-pink-soft: #ffa3b6; // 亮粉（渐变起）
+    --c-pink-light: #ffccd5; // 浅樱粉（渐变止）
+    --c-pink-grad: linear-gradient(135deg, #ffa3b6, #ffccd5);
+
+    --c-surface: rgba(255, 255, 255, 0.05); // 卡片/控件柔面
+    --c-surface-2: rgba(255, 255, 255, 0.08);
+    --c-border: rgba(226, 136, 160, 0.28); // 粉调边框
+    --c-border-soft: rgba(255, 255, 255, 0.12);
+    --c-glow: rgba(226, 136, 160, 0.45); // 玫粉光晕
+
+    --c-radius: 12px;
+
+    color: var(--c-text);
+    // 深色粉调氛围背景放在 html 层：始终铺满视口，避免 body margin 折叠时顶部露出不一致底色
+    background-color: var(--c-bg);
+    background-image: radial-gradient(
+            900px 600px at 15% -10%,
+            rgba(226, 136, 160, 0.18),
+            transparent 60%
+        ),
+        radial-gradient(
+            800px 600px at 100% 10%,
+            rgba(255, 163, 182, 0.12),
+            transparent 55%
+        ),
+        radial-gradient(
+            700px 700px at 50% 120%,
+            rgba(208, 106, 135, 0.14),
+            transparent 60%
+        );
+    background-attachment: fixed;
+    min-height: 100vh;
 }
 
 body {
     margin: 0;
     padding: 0 32px;
+    min-height: 100vh;
+    color: var(--c-text);
+    background: transparent;
+}
+
+a {
+    font-weight: 500;
+    color: var(--c-pink);
+    text-decoration: inherit;
+    transition: color 0.2s ease;
+}
+
+a:hover {
+    color: var(--c-pink-soft);
 }
 
 h1 {
@@ -34,57 +77,51 @@ h1 {
 }
 
 select {
-    border: 1px solid gray;
-    border-radius: 4px;
+    border: 1px solid var(--c-border-soft);
+    border-radius: 6px;
     padding: 4px 8px;
+    background: var(--c-surface);
+    color: var(--c-text);
 }
 
 input {
-    border: 1px solid gray;
-    border-radius: 4px;
+    border: 1px solid var(--c-border-soft);
+    border-radius: 8px;
     padding: 8px 12px;
+    background: var(--c-surface);
+    color: var(--c-text);
 }
 
 button {
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 0.6em 1.2em;
     font-size: 1em;
-    font-weight: 500;
+    font-weight: 600;
     font-family: inherit;
-    background-color: #1a1a1a;
+    background: var(--c-surface);
     cursor: pointer;
     word-break: keep-all;
     outline: none;
-    color: #FFF;
-    border: 2px solid #aaa;
-
-    // margin: 24px auto;
-    transition: all 0.25s ease-in-out;
-
+    color: var(--c-text);
+    border: 1.5px solid var(--c-border);
+    transition: all 0.22s ease;
 
     &.primary {
-        background-color: #646cff;
-        color: white;
+        background: var(--c-pink-grad);
+        color: #3a1020;
+        border-color: transparent;
+        box-shadow: 0 6px 18px var(--c-glow);
     }
 
     &:hover:not(.primary) {
-        color: #000;
-        border-color: #fff;
-        background-color: #fff;
-    }
-}
-
-@media (prefers-color-scheme: light) {
-    :root {
-        color: #213547;
-        background-color: #fff;
+        color: #fff;
+        border-color: var(--c-pink);
+        background: rgba(226, 136, 160, 0.16);
+        box-shadow: 0 4px 16px rgba(226, 136, 160, 0.28);
+        transform: translateY(-1px);
     }
 
-    a:hover {
-        color: #747bff;
-    }
-
-    button {
-
+    &:active {
+        transform: translateY(0);
     }
 }

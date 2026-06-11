@@ -708,11 +708,15 @@ const App: FC = () => {
             {/*    />*/}
             {/*</button>*/}
 
-            <div className="player-name">
-                {isLogin ? userName : '匿名玩家'}
+            <div className="fixed-topbar">
+                <div className="left-side"></div>
+                <div className="player-name">
+                    {isLogin ? userName : '匿名玩家'}
+                </div>
             </div>
-
-            <h2>{curTheme.title}</h2>
+            <div className="title-box">
+                <h2>{curTheme.title}</h2>
+            </div>
             <h3 className="flex-container flex-center game-status-box">
                 {gameMode == 1 ? (
                     <>
@@ -792,7 +796,7 @@ const App: FC = () => {
 
             {gameMode === 0 && (
                 <div className="modal startup-modal">
-                    <h1>请选择玩法</h1>
+                    <h2>请选择玩法</h2>
                     {isLogin ? (
                         <div className="display-mode-switch">
                             <span className="display-mode-label">上榜方式</span>
@@ -837,7 +841,7 @@ const App: FC = () => {
                                     登录后可实名上榜
                                 </p>
                                 <p className="login-hint-desc">
-                                    不登录也能玩，成绩将以匿名「水晶蟹」记录
+                                    不登录则将以匿名「水晶蟹」记录
                                 </p>
                             </div>
                             <a
